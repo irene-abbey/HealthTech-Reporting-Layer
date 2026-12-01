@@ -1,2 +1,7 @@
 /.env
 /M04_Resources/data/
+/scaled/
+*.csv
+.venv/
+__pycache__/
+.vscode/

@@ -1,0 +1,46 @@
+psql:/lab/M04_Resources/schema.sql:6: NOTICE:  schema "clinical" does not exist, skipping
+DROP SCHEMA
+CREATE SCHEMA
+SET
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+Timing is on.
+SET
+Time: 0.127 ms
+COPY 12
+Time: 2.534 ms
+COPY 33
+Time: 2.941 ms
+COPY 318
+Time: 5.596 ms
+COPY 486240
+Time: 1478.632 ms (00:01.479)
+COPY 1664256
+Time: 5787.836 ms (00:05.788)
+COPY 3067344
+Time: 10603.905 ms (00:10.604)
+COPY 1516524
+Time: 7735.770 ms (00:07.736)
+COPY 1639344
+Time: 6484.738 ms (00:06.485)
+ANALYZE
+Time: 4224.200 ms (00:04.224)
+ table_name  |  count  
+-------------+---------
+ billing     | 1639344
+ departments |      33
+ diagnoses   | 3067344
+ encounters  | 1664256
+ patients    |  486240
+ procedures  | 1516524
+ providers   |     318
+ specialties |      12
+(8 rows)
+
+Time: 756.057 ms
