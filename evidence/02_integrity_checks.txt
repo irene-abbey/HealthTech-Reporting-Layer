@@ -1,0 +1,16 @@
+SET
+ encounters_with_no_patient 
+----------------------------
+                         95
+(1 row)
+
+ bills_with_no_encounter 
+-------------------------
+                     311
+(1 row)
+
+ encounters_with_no_department_id | total_encounters 
+----------------------------------+------------------
+                            57434 |           138688
+(1 row)
+
