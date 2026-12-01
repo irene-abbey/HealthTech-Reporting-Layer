@@ -14,3 +14,18 @@ SET
                             57434 |           138688
 (1 row)
 
+ specialty_copy_disagrees 
+--------------------------
+                     1397
+(1 row)
+
+ encounters_with_more_than_one_bill 
+------------------------------------
+                                421
+(1 row)
+
+ encounters_with_more_than_one_primary_diagnosis 
+-------------------------------------------------
+                                            1515
+(1 row)
+

@@ -38,6 +38,49 @@ WHERE e.encounter_id IS NULL
 --   encounters can't show which department a provider was in before the change
 -- result: 57,434 of 138,688 encounters (41%)
 
-SELECT COUNT(*) FILTER (WHERE department_id IS NULL) AS "encounters_with_no_department_id",
+SELECT COUNT(*) FILTER (
+                        WHERE department_id IS NULL) AS "encounters_with_no_department_id",
        COUNT(*) AS "total_encounters"
 FROM encounters;
+
+
+-- check 4: encounters whose specialty differs from their provider's specialty
+-- table and column: encounters.specialty_id against providers.specialty_id
+-- what could go wrong: the same encounter is counted under a different
+--   specialty depending on which column a report uses, so questions 1, 3 and 4
+--   disagree between reports. Includes encounters whose own specialty_id is
+--   empty; leaves out encounters whose provider doesn't exist
+-- result: 1,397 encounters (1.01%)
+SELECT count(*) AS specialty_copy_disagrees
+FROM encounters
+JOIN providers ON encounters.provider_id = providers.provider_id
+WHERE encounters.specialty_id IS DISTINCT
+    FROM providers.specialty_id;
+
+-- check 5: encounters with more than one bill
+-- table and column: billing.encounter_id
+-- what could go wrong: a join from encounters to billing repeats each of these
+--   encounters once per bill, so encounter counts taken from that join are
+--   inflated, and revenue in question 4 must add up bills, not count encounters
+-- result: 421 encounters (0.30%)
+SELECT count(*) AS encounters_with_more_than_one_bill
+FROM
+    (SELECT encounter_id
+     FROM billing
+     WHERE encounter_id IS NOT NULL
+     GROUP BY encounter_id
+     HAVING count(*) > 1) AS multiple_bills;
+
+-- check 6: encounters with more than one primary diagnosis
+-- table and column: diagnoses.encounter_id, diagnoses.is_primary
+-- what could go wrong: each of these encounters is counted in more than one
+--   diagnosis and procedure combination in question 2, so the combinations
+--   add up to more than the encounters behind them
+-- result: 1,515 encounters (1.09%)
+SELECT count(*) AS encounters_with_more_than_one_primary_diagnosis
+FROM
+    (SELECT encounter_id
+     FROM diagnoses
+     WHERE is_primary
+     GROUP BY encounter_id
+     HAVING count(*) > 1) AS multiple_primary_diagnoses;
