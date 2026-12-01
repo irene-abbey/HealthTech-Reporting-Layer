@@ -1,0 +1,27 @@
+# docker-compose.yml
+# PostgreSQL 16 on the server the brief describes: one CPU, 1 GB of memory,
+# default settings. Written by us, as instructed, since the bundle did not
+# include one. Port 5433, because another PostgreSQL uses 5432 on this laptop.
+services:
+  db:
+    image: postgres:16
+    container_name: healthtech
+    environment:
+      POSTGRES_USER: healthtech
+      POSTGRES_DB: healthtech
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    cpus: 1.0
+    mem_limit: 1g
+    volumes:
+      - ./:/lab
+      - pgdata:/var/lib/postgresql/data
+    working_dir: /lab/M04_Resources
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healthtech -d healthtech"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  pgdata:
