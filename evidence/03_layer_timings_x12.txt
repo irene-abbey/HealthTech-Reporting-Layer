@@ -1,0 +1,62 @@
+Timing is on.
+Time: 0.177 ms
+pass 1 (cold)
+Time: 0.190 ms
+Time: 3.085 ms
+Time: 7941.916 ms (00:07.942)
+Time: 0.924 ms
+Time: 5990.429 ms (00:05.990)
+Time: 1.262 ms
+Time: 1108.366 ms (00:01.108)
+Time: 1.395 ms
+Time: 1498.279 ms (00:01.498)
+pass 2 (warm)
+Time: 0.219 ms
+Time: 1.020 ms
+Time: 7285.602 ms (00:07.286)
+Time: 0.646 ms
+Time: 5492.900 ms (00:05.493)
+Time: 0.394 ms
+Time: 892.518 ms
+Time: 0.748 ms
+Time: 1609.179 ms (00:01.609)
+pass 3 (warm)
+Time: 0.191 ms
+Time: 0.795 ms
+Time: 7703.119 ms (00:07.703)
+Time: 0.638 ms
+Time: 5367.652 ms (00:05.368)
+Time: 0.295 ms
+Time: 894.737 ms
+Time: 0.743 ms
+Time: 1491.834 ms (00:01.492)
+pass 4 (warm)
+Time: 0.239 ms
+Time: 0.843 ms
+Time: 7698.804 ms (00:07.699)
+Time: 0.595 ms
+Time: 5600.588 ms (00:05.601)
+Time: 0.291 ms
+Time: 806.693 ms
+Time: 0.718 ms
+Time: 1880.795 ms (00:01.881)
+pass 5 (warm)
+Time: 0.414 ms
+Time: 1.209 ms
+Time: 7723.233 ms (00:07.723)
+Time: 0.429 ms
+Time: 5380.518 ms (00:05.381)
+Time: 0.310 ms
+Time: 879.869 ms
+Time: 1.580 ms
+Time: 1593.190 ms (00:01.593)
+pass 6 (warm)
+Time: 0.310 ms
+Time: 1.301 ms
+Time: 8200.328 ms (00:08.200)
+Time: 0.480 ms
+Time: 5413.364 ms (00:05.413)
+Time: 0.427 ms
+Time: 806.700 ms
+Time: 0.542 ms
+Time: 1787.951 ms (00:01.788)
