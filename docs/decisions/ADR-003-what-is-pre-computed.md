@@ -34,15 +34,15 @@ Two kinds of pre-computing:
 
 Two choices inside them:
 
-- **Question 1 is stored per month, not per quarter or year.** Distinct patients can't be added up: a patient seen in March and in April is one patient in each month, and still one across both. A quarterly figure must be counted again from `fact_encounter`, which takes about a second.
+- **Question 1 is stored per month, not per quarter or year.** Distinct patients can't be added up: a patient seen in March and in April is one patient in each month, and still one across both. A quarterly figure must be counted again from `fact_encounter`, which takes about 2 seconds at factor 4 and 8 at factor 12 (`docs/measurement-report.md`).
 - **Question 3 shows both definitions in one row.** On the sample the brief's definition gives about 24% for every specialty; inpatient to inpatient gives 7.9% overall. Showing them together lets Dr Mensah see how much the definition moves the number before the penalty year starts.
 
 ## Evidence
 
-Measured on this design (`docs/measurement-report.md`, Part 4). Reading each view takes about a millisecond at factor 12. The refresh that fills them took 2 minutes 39 seconds at factor 12 on a test machine; it runs at night, when nobody is waiting.
+Measured on the brief's server (`docs/measurement-report.md`). Reading each view takes about a millisecond at both factor 4 and factor 12. Without the views, the same questions from the star schema take 0.9 to 7.7 seconds at factor 12, and question 1 is slower than against the clinical tables (7.7 s against 4.8 s): on a one-CPU server with default memory, the shape of the data alone doesn't make the answers fast; pre-computing does. The refresh that fills the views took 4 minutes 45 seconds at factor 12; it runs at night, when nobody is waiting.
 
 ## Consequences
 
-- The answers are as fresh as the last refresh: each night's data, not each minute's. For monthly leadership reports that is enough; if Dr Mensah needs today's figures, the refresh can be run by hand (`refresh.sql`) in a few minutes.
+- The answers are as fresh as the last refresh: each night's data, not each minute's. For monthly leadership reports that is enough; if Dr Mensah needs today's figures, the refresh can be run by hand (`refresh.sql`): about a minute and a half at today's size.
 - `REFRESH MATERIALIZED VIEW` locks each view while it runs. It runs inside the nightly transaction, so a reader at 02:00 waits a moment and then sees the new figures, never a half-built one. If the layer is ever refreshed during the day, `REFRESH ... CONCURRENTLY` (with a unique index on each view) would let readers carry on meanwhile.
 - A new question means a new view, written the same way, and one more line in `refresh.sql`.
