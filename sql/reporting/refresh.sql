@@ -1,0 +1,41 @@
+-- refresh.sql
+-- Refreshes the whole reporting layer from the clinical tables, in one
+--   transaction: if any step fails, nothing changes, and readers keep seeing
+--   the previous version until it commits.
+-- Schedule: every night at 02:00, outside the hours the DBA protects (see
+--   README, "Refresh schedule"). It reads the clinical tables only, and only
+--   during this run. Safe to run any number of times: a second run on
+--   unchanged data gives the same row counts (tests.sql, part R).
+-- Run: psql -d healthtech -f sql/reporting/refresh.sql
+
+\set ON_ERROR_STOP on
+SET search_path TO reporting;
+
+BEGIN;
+
+CREATE TEMPORARY TABLE refresh_started ON COMMIT DROP AS SELECT clock_timestamp() AS started_at;
+CREATE TEMPORARY TABLE provider_rows_before ON COMMIT DROP AS SELECT count(*) AS n FROM reporting.dim_provider;
+
+\ir 02_load_dimensions.sql
+\ir 03_provider_history.sql
+\ir 04_load_facts.sql
+
+REFRESH MATERIALIZED VIEW reporting.q1_monthly_volume;
+REFRESH MATERIALIZED VIEW reporting.q2_diagnosis_procedure_pairs;
+REFRESH MATERIALIZED VIEW reporting.q3_readmission_by_specialty;
+REFRESH MATERIALIZED VIEW reporting.q4_monthly_revenue;
+
+INSERT INTO reporting.refresh_log (started_at, finished_at, encounters, bills, encounter_diagnoses,
+                                   encounter_procedures, provider_rows, provider_rows_added)
+SELECT (SELECT started_at FROM refresh_started),
+       clock_timestamp(),
+       (SELECT count(*) FROM reporting.fact_encounter),
+       (SELECT count(*) FROM reporting.fact_billing),
+       (SELECT count(*) FROM reporting.bridge_encounter_diagnosis),
+       (SELECT count(*) FROM reporting.bridge_encounter_procedure),
+       (SELECT count(*) FROM reporting.dim_provider),
+       (SELECT count(*) FROM reporting.dim_provider) - (SELECT n FROM provider_rows_before);  -- the back-fill on the first run, then one per department change
+
+COMMIT;
+
+SELECT * FROM reporting.refresh_log ORDER BY refresh_id DESC LIMIT 1;

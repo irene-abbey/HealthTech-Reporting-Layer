@@ -189,6 +189,7 @@ erDiagram
         int procedure_key PK
     }
 ```
+Also drawn in Lucidchart: reporting-erd-lucid.png.
 
 ## Why a separate schema in the same database
 
