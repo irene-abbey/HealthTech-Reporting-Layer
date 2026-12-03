@@ -9,14 +9,29 @@ SET
                      311
 (1 row)
 
+ bills | orphan_charges | pct_of_all_charges 
+-------+----------------+--------------------
+   311 |      636177.56 |               0.24
+(1 row)
+
  encounters_with_no_department_id | total_encounters 
 ----------------------------------+------------------
                             57434 |           138688
 (1 row)
 
- specialty_copy_disagrees 
---------------------------
-                     1397
+ first_department_recorded 
+---------------------------
+ 2025-07-01
+(1 row)
+
+ encounters_with_no_specialty 
+------------------------------
+                            0
+(1 row)
+
+ specialty_copy_differs 
+------------------------
+                   1397
 (1 row)
 
  encounters_with_more_than_one_bill 
@@ -28,4 +43,37 @@ SET
 -------------------------------------------------
                                             1515
 (1 row)
+
+ extra_primary_rows 
+--------------------
+               1517
+(1 row)
+
+ visit_type | count 
+------------+-------
+ outpatient | 80676
+ inpatient  | 29470
+ emergency  | 28542
+(3 rows)
+
+ normalised_code | spellings |    as_written     
+-----------------+-----------+-------------------
+ B509            |         2 | B50.9, B509
+ C50911          |         2 | C50.911, C50911
+ D571            |         2 | D57.1, D571
+ E119            |         2 | E11.9, E119
+ E785            |         2 | E78.5, E785
+ F329            |         2 | F32.9, F329
+ I509            |         2 | I50.9, I509
+ I639            |         2 | I63.9, I639
+ J189            |         2 | J18.9, J189
+ J449            |         2 | J44.9, J449
+ J45909          |         2 | J45.909, J45909
+ K3580           |         2 | K35.80, K3580
+ N183            |         2 | N18.3, N183
+ N390            |         2 | N39.0, N390
+ R079            |         2 | R07.9, R079
+ S72001A         |         2 | S72.001A, S72001A
+ Z3800           |         2 | Z38.00, Z3800
+(17 rows)
 

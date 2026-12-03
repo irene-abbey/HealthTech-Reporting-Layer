@@ -101,15 +101,44 @@ Written before running; run on 1 December 2026 as checks 4 to 6 in `sql/diagnosi
     ) AS multiple_primary_diagnoses;
     ```
 
+## The four questions as-is: timings
+
+Measured on 3 December 2026 with `scripts/run_diagnosis.ps1`: PostgreSQL 16 in Docker (one CPU, 1 GB of memory, default settings), the clinical schema as loaded, no indexes beyond the primary keys. Each question ran once straight after a database restart (cold), then five more times (warm); the table shows the cold time and the median of the five warm times. Every statement was stopped at 60 seconds. Raw output: `evidence/01_as_is_timings_x4.txt` and `_x12.txt`.
+
+| Question | Factor 4 (default): cold | Factor 4: warm median | Factor 12 (3×): cold | Factor 12: warm median |
+|---|---|---|---|---|
+| 1. Monthly volume by specialty | 1.25 s | 1.30 s | 5.59 s | 4.80 s |
+| 2. Diagnosis and procedure pairs | 4.30 s | 3.60 s | 16.45 s | 13.58 s |
+| 3a. Readmission rate, first draft (subquery per discharge) | did not finish in 60 s | did not finish in 60 s | did not finish in 60 s | did not finish in 60 s |
+| 3b. Readmission rate, same definition as a join | 1.08 s | 0.96 s | 3.01 s | 3.02 s |
+| 4. Monthly revenue by specialty | 1.48 s | 0.84 s | 2.55 s | 2.43 s |
+
+Factor 4 is `scale_up.py`'s default: 554,752 encounters, about the half million in the brief. Factor 12 is three times that: 1,664,256 encounters (`evidence/00_load_x4.txt`, `00_load_x12.txt`).
+
+What the timings show:
+
+- **Time grows faster than the data for question 2.** Three times the encounters takes almost four times as long (3.6 s to 13.6 s), because every diagnosis of an encounter is paired with every procedure before anything is counted.
+- **The readmission rate, written the way an analyst first writes it, doesn't finish in a minute even at today's size.** It looks up each discharged patient's later visits one discharge at a time. Rewritten as a join, the same answer takes about 1 second at factor 4, but that rewrite still reads every encounter twice each time it runs.
+- **Nothing here is fast enough to pull up mid-meeting at next year's size,** and each run reads the whole clinical database: the load the DBA blocks during business hours.
+- **Cold means straight after a database restart.** The operating system's file cache isn't cleared by a restart, so cold times are a best case.
+
 ## Fault list, ranked by risk
+
+Ranked by what each problem does to the answers Dr Mensah sees: how wrong, how many of the four questions, and whether anyone would notice.
 
 | Rank | Finding | Table and column | Count | Share | Cost if left as is | Check |
 |---|---|---|---|---|---|---|
-| | Encounters whose patient doesn't exist | `encounters.patient_id` | 95 | 0.07% of 138,688 | <cost> | check 1 |
-| | Bills whose encounter doesn't exist | `billing.encounter_id` | 311 | 0.23% of 136,612 | <cost> | check 2 |
-| | Encounters with no department | `encounters.department_id` | 57,434 | 41.4% of 138,688 | <cost> | check 3 |
-| | Encounters whose specialty differs from their provider's, or is empty | `encounters.specialty_id`, `providers.specialty_id` | 1,397 | 1.01% of 138,688 | <cost> | check 4 |
-| | Encounters with more than one bill | `billing.encounter_id` | 421 | 0.30% of 138,688 | <cost> | check 5 |
-| | Encounters with more than one primary diagnosis | `diagnoses.is_primary` | 1,515 | 1.09% of 138,688 | <cost> | check 6 |
+| 1 | Diagnosis codes written two ways, with and without the dot (E11.9 and E119) | `diagnoses.icd10_code` | 17 codes; 15,114 rows in the form without the dot | 5.91% of 255,612 diagnosis rows | Question 2 is silently wrong: 555 pairs as written, 300 once merged, and 5 of the top 10 combinations change. Leadership would be shown a ranking that isn't the real one | check 8 |
+| 2 | Encounter's specialty differs from its provider's | `encounters.specialty_id`, `providers.specialty_id` | 1,397 encounters | 1.01% of 138,688 | Questions 1, 3 and 4 give different answers depending on which column a report uses; specialties near each other in readmission rate (23.3% to 24.9%, all but one) could swap places | check 4b |
+| 3 | No department recorded before the system upgrade | `encounters.department_id` | 57,434 encounters | 41.4% of 138,688 | Department at the time of the visit is unknown for the first 10 of 24 months (before 1 July 2025). Compliance requires reports to show where a provider was at the time; for those months it can only be inferred, not read | check 3 |
+| 4 | More than one primary diagnosis per encounter | `diagnoses.is_primary` | 1,515 encounters; 1,517 extra primaries | 1.09% of 138,688 | Any report of primary diagnosis by procedure counts these encounters twice. Question 2 as written counts every diagnosis, so it is not affected today | check 6 |
+| 5 | Bills whose encounter doesn't exist | `billing.encounter_id` | 311 bills, 636,177.56 charged | 0.24% of all charges | Revenue by specialty falls short of total revenue by this amount unless the bills are kept under Unknown specialty; the as-is query drops them | check 2 |
+| 6 | Encounters whose patient doesn't exist | `encounters.patient_id` | 95 encounters | 0.07% of 138,688 | Each counts as a distinct patient who can't be traced, and can't be followed to a readmission | check 1 |
+| 7 | More than one bill per encounter | `billing.encounter_id` | 421 encounters | 0.30% of 138,688 | Probably not a fault: one visit can be billed more than once. It only misleads a report that counts encounters through the billing join; revenue must add up bills | check 5 |
 
-Rank and cost are filled in once all findings are measured. Check 4 is split into empty and different on 2 December.
+### Checked and found sound
+
+Not everything that looks risky is wrong. These were checked because the schema allows a problem, and none was found:
+
+- **Empty specialty** (check 4a): `encounters.specialty_id` is filled in on every encounter, so no encounter is dropped from questions 1, 3 and 4 for want of one.
+- **Visit type spellings** (check 7): `visit_type` is free text, but only outpatient, inpatient and emergency occur, so question 1's split by visit type is reliable.

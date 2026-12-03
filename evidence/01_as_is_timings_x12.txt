@@ -1,0 +1,50 @@
+Timing is on.
+Time: 0.227 ms
+pass 1 (cold)
+Time: 0.165 ms
+Time: 5585.896 ms (00:05.586)
+Time: 16447.665 ms (00:16.448)
+psql:/tmp/sql/diagnosis/01_as_is_questions.sql:118: ERROR:  canceling statement due to statement timeout
+Time: 60010.253 ms (01:00.010)
+Time: 3008.795 ms (00:03.009)
+Time: 2551.884 ms (00:02.552)
+pass 2 (warm)
+Time: 0.283 ms
+Time: 4300.658 ms (00:04.301)
+Time: 13582.829 ms (00:13.583)
+psql:/tmp/sql/diagnosis/01_as_is_questions.sql:118: ERROR:  canceling statement due to statement timeout
+Time: 60010.953 ms (01:00.011)
+Time: 2988.254 ms (00:02.988)
+Time: 2482.535 ms (00:02.483)
+pass 3 (warm)
+Time: 0.164 ms
+Time: 4804.879 ms (00:04.805)
+Time: 12683.018 ms (00:12.683)
+psql:/tmp/sql/diagnosis/01_as_is_questions.sql:118: ERROR:  canceling statement due to statement timeout
+Time: 60008.870 ms (01:00.009)
+Time: 3017.271 ms (00:03.017)
+Time: 2385.838 ms (00:02.386)
+pass 4 (warm)
+Time: 0.232 ms
+Time: 4697.846 ms (00:04.698)
+Time: 17221.572 ms (00:17.222)
+psql:/tmp/sql/diagnosis/01_as_is_questions.sql:118: ERROR:  canceling statement due to statement timeout
+Time: 60009.780 ms (01:00.010)
+Time: 2906.448 ms (00:02.906)
+Time: 2728.732 ms (00:02.729)
+pass 5 (warm)
+Time: 0.176 ms
+Time: 5126.263 ms (00:05.126)
+Time: 12572.282 ms (00:12.572)
+psql:/tmp/sql/diagnosis/01_as_is_questions.sql:118: ERROR:  canceling statement due to statement timeout
+Time: 60009.391 ms (01:00.009)
+Time: 3797.464 ms (00:03.797)
+Time: 2390.299 ms (00:02.390)
+pass 6 (warm)
+Time: 0.195 ms
+Time: 5184.130 ms (00:05.184)
+Time: 14929.082 ms (00:14.929)
+psql:/tmp/sql/diagnosis/01_as_is_questions.sql:118: ERROR:  canceling statement due to statement timeout
+Time: 60009.524 ms (01:00.010)
+Time: 3147.113 ms (00:03.147)
+Time: 2433.354 ms (00:02.433)
