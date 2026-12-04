@@ -18,11 +18,11 @@ No relationships are declared. Ten links are implied by column names, such as `p
 
 2. **Which columns can be empty?**
 Every column except the primary keys can be empty. The empty values that matter for the four questions:
-    - `encounters.patient_id`: when, unknown until queried. The encounter still counts in encounter volume (question 1) and its bills in revenue (question 4), but it can't count as a distinct patient (question 1) or be followed to a readmission (question 3). Reports count it and state how many have no patient.
-    - `encounters.specialty_id`: when, unknown until queried, since the front end writes it. The encounter can't be placed by specialty in questions 1, 3 and 4. Reports group it under Unknown specialty, so totals still add up.
-    - `encounters.department_id`: empty before a system upgrade partway through the extract. Any breakdown by department covers only the period after the upgrade. Reports show department only from the upgrade date and state that date.
-    - `encounters.discharge_date`: empty where the encounter was never closed. A 30-day readmission is measured from discharge, so an open encounter can't start one (question 3). Reports leave open encounters out of the readmission base and state how many were left out.
-    - `billing.encounter_id`: when, unknown until queried. The bill can still be given a month from `billed_at`, but not a specialty (question 4). Reports keep it in total revenue under Unknown specialty, so revenue isn't lost.
+    - `encounters.patient_id`: never empty in this extract, but 95 encounters point at a patient who doesn't exist (check 1), with the same effect. The encounter still counts in encounter volume (question 1) and its bills in revenue (question 4), but it can't count as a distinct patient (question 1) or be followed to a readmission (question 3). Reports count it and state how many have no patient.
+    - `encounters.specialty_id`: never empty in this extract (check 4a: 0), though the front end writes it, so it could be in future; the data-quality watch checks it nightly (DQ03). The encounter can't be placed by specialty in questions 1, 3 and 4. Reports group it under Unknown specialty, so totals still add up.
+    - `encounters.department_id`: empty on every encounter before the system upgrade on 1 July 2025 (check 3: 57,434, 41.4%). Any breakdown by department covers only the period after the upgrade. Reports show department only from the upgrade date and state that date.
+    - `encounters.discharge_date`: empty where the encounter was never closed (565 on the sample). A 30-day readmission is measured from discharge, so an open encounter can't start one (question 3). Reports leave open encounters out of the readmission base and state how many were left out.
+    - `billing.encounter_id`: never empty in this extract, but 311 bills point at an encounter that doesn't exist (check 2), with the same effect. The bill can still be given a month from `billed_at`, but not a specialty (question 4). Reports keep it in total revenue under Unknown specialty, so revenue isn't lost.
 
 3. **Which values are free text?**
 Every text column (20 in all) is free text; no CHECK constraint limits any of them. The ones a report groups or filters by:

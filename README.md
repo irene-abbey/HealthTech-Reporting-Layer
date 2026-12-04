@@ -9,7 +9,7 @@ A reporting layer for HealthTech Analytics' clinical data, on PostgreSQL. Dr Efu
 | Path | What it is |
 |---|---|
 | `M04_Resources/` | The extract as supplied: `schema.sql`, `load.sql`, and the sample CSVs in `data/`. Unchanged. |
-| `docker-compose.yml`, `.env.example` | PostgreSQL 16 on default settings, as supplied. The repo is mounted inside the container at `/lab`. |
+| `docker-compose.yml`, `.env.example` | PostgreSQL 16 on the brief's server: one CPU, 1 GB of memory, default settings, on port 5433. The repo is mounted inside the container at `/lab`. |
 | `scale_up.py` | Grows the sample (`--factor 4` is the default; 12 is three times that). As supplied. |
 | `sql/diagnosis/` | Part 1: the four questions against the clinical schema as-is (`01`), the integrity checks (`02`), and the timing passes (`03`). |
 | `sql/reporting/` | Parts 2 and 3: the reporting layer. `run_all.sql` builds and fills it; `refresh.sql` is the nightly refresh; `tests.sql` checks it. |
@@ -57,9 +57,9 @@ powershell -ExecutionPolicy Bypass -File scripts\run_diagnosis.ps1
 
 **5. Build the reporting layer and test it** in each database (sample shown; repeat with `healthtech_x4` and `healthtech_x12`):
 ```powershell
-docker compose exec db sh -c "rm -rf /tmp/sql && cp -r /lab/sql /tmp/sql && psql -U healthtech -d healthtech -f /tmp/sql/reporting/run_all.sql && psql -U healthtech -d healthtech -f /tmp/sql/reporting/tests.sql"
+docker compose exec -T db sh -c "rm -rf /tmp/sql && cp -r /lab/sql /tmp/sql && psql -U healthtech -d healthtech -f /tmp/sql/reporting/run_all.sql && psql -U healthtech -d healthtech -f /tmp/sql/reporting/tests.sql"
 ```
-Every line of `tests.sql` should end in **pass**: nothing lost between the clinical tables and the layer (A), answers that agree with the clinical tables (B), provider history (C), the data-quality watch (D), and a second refresh that changes nothing (R).
+`-T` stops psql opening long results in a pager, which would otherwise stop the tests from running. Every line of `tests.sql` should end in **pass**: nothing lost between the clinical tables and the layer (A), answers that agree with the clinical tables (B), provider history (C), the data-quality watch (D), and a second refresh that changes nothing (R).
 
 **6. Layer timings (Part 4):** about 2 minutes:
 ```powershell

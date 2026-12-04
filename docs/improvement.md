@@ -5,7 +5,7 @@
 
 ## The problem it solves for Dr Mensah
 
-Dr Mensah was told the clinical extract was "fine", and she distrusted that. She was right: the diagnosis found eleven kinds of problem, from diagnosis codes written two ways (which silently changes the top-10 list in question 2) to encounters discharged before they were admitted (which the as-is readmission rate counted as their own readmission).
+Dr Mensah was told the clinical extract was "fine", and she distrusted that. She was right: the diagnosis found thirteen kinds of problem, from diagnosis codes written two ways (which silently changes the top-10 list in question 2) to encounters discharged before they were admitted (which the as-is readmission rate counted as their own readmission).
 
 But the diagnosis is a snapshot of one extract. The clinical system keeps taking data from several source systems every day. Without something watching, the next problem arrives the way these did: unnoticed, until a figure in a leadership meeting is wrong and nobody can say why. With the readmission penalty starting next fiscal year, a wrong readmission rate costs money.
 
@@ -77,4 +77,4 @@ ORDER BY night;
 
 - It doesn't fix anything: it counts and compares. Fixing belongs upstream, in the systems that send the data.
 - It doesn't alert anyone by itself. The next step would be an email or Slack message when any status is "new problem" or "worse", from the same job that runs the refresh.
-- DQ10 (same name and date of birth) flags possible duplicates, not proven ones: two different people can share both.
+- DQ10 (same name and date of birth) flags possible duplicates, not proven ones: two different people can share both. On the scaled copies it is inflated by design, because `scale_up.py` repeats the sample's names and birth dates under new ids; read DQ10 on the sample or on real data only.
