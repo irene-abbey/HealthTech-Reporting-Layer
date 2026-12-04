@@ -46,33 +46,49 @@ SELECT 'A5 q4 adds up' AS test,
        CASE WHEN (SELECT sum(charged) FROM q4_monthly_revenue) = (SELECT sum(charge_amount) FROM clinical.billing)
             THEN 'pass' ELSE 'FAIL' END AS result;
 
--- A6. Every encounter that has a diagnosis and a procedure in the clinical
---     tables has both in the bridges.
+-- A6. Every encounter that has diagnoses or procedures in the clinical tables
+--     has them in the bridges: checked encounter by encounter, not by totals.
 SELECT 'A6 bridges complete' AS test,
-       (SELECT count(DISTINCT encounter_id) FROM bridge_encounter_diagnosis) AS layer,
-       (SELECT count(DISTINCT encounter_id) FROM clinical.diagnoses) AS clinical,
-       CASE WHEN (SELECT count(DISTINCT encounter_id) FROM bridge_encounter_diagnosis)
-               = (SELECT count(DISTINCT encounter_id) FROM clinical.diagnoses)
-             AND (SELECT count(DISTINCT encounter_id) FROM bridge_encounter_procedure)
-               = (SELECT count(DISTINCT encounter_id) FROM clinical.procedures)
+       (SELECT count(*) FROM (SELECT DISTINCT encounter_id FROM clinical.diagnoses
+                              EXCEPT SELECT encounter_id FROM bridge_encounter_diagnosis) AS missing_diagnoses)
+     + (SELECT count(*) FROM (SELECT DISTINCT encounter_id FROM clinical.procedures
+                              EXCEPT SELECT encounter_id FROM bridge_encounter_procedure) AS missing_procedures)
+           AS layer,
+       0 AS clinical,
+       CASE WHEN (SELECT count(*) FROM (SELECT DISTINCT encounter_id FROM clinical.diagnoses
+                                        EXCEPT SELECT encounter_id FROM bridge_encounter_diagnosis) AS missing_diagnoses)
+               + (SELECT count(*) FROM (SELECT DISTINCT encounter_id FROM clinical.procedures
+                                        EXCEPT SELECT encounter_id FROM bridge_encounter_procedure) AS missing_procedures) = 0
             THEN 'pass' ELSE 'FAIL' END AS result;
 
 \echo
 \echo Part B: the answers agree with the clinical tables
 
--- B1. Question 2 merges the two spellings of each code (check 8): fewer pairs
---     than the clinical codes as written, and the same number as matching
---     the codes without the dot.
-SELECT 'B1 q2 pairs merged' AS test,
-       (SELECT count(*) FROM q2_diagnosis_procedure_pairs) AS layer,
-       (SELECT count(*) FROM (SELECT DISTINCT upper(replace(replace(d.icd10_code, '.', ''), ' ', '')), p.cpt_code
-                              FROM clinical.diagnoses AS d
-                              JOIN clinical.procedures AS p ON p.encounter_id = d.encounter_id) AS x) AS clinical,
-       CASE WHEN (SELECT count(*) FROM q2_diagnosis_procedure_pairs)
-               = (SELECT count(*) FROM (SELECT DISTINCT upper(replace(replace(d.icd10_code, '.', ''), ' ', '')), p.cpt_code
-                                        FROM clinical.diagnoses AS d
-                                        JOIN clinical.procedures AS p ON p.encounter_id = d.encounter_id) AS x)
-            THEN 'pass' ELSE 'FAIL' END AS result;
+-- B1. Question 2 has exactly the pairs, and the counts, the clinical tables
+--     give once the two spellings of each code are merged (check 8): no pair
+--     dropped, added or counted differently.
+WITH clinical_pairs AS (
+    SELECT upper(replace(replace(d.icd10_code, '.', ''), ' ', '')) AS code_matched,
+           trim(p.cpt_code) AS cpt_code,
+           count(DISTINCT d.encounter_id) AS encounters_with_both
+    FROM clinical.diagnoses AS d
+    JOIN clinical.procedures AS p ON p.encounter_id = d.encounter_id
+    GROUP BY 1, 2
+),
+layer_pairs AS (
+    SELECT dx.code_matched, q.cpt_code, q.encounters_with_both
+    FROM q2_diagnosis_procedure_pairs AS q
+    JOIN dim_diagnosis AS dx ON dx.icd10_code = q.icd10_code
+),
+differences AS (
+    (SELECT * FROM clinical_pairs EXCEPT SELECT * FROM layer_pairs)
+    UNION ALL
+    (SELECT * FROM layer_pairs EXCEPT SELECT * FROM clinical_pairs)
+)
+SELECT 'B1 q2 pairs match' AS test,
+       (SELECT count(*) FROM layer_pairs) AS layer,
+       (SELECT count(*) FROM clinical_pairs) AS clinical,
+       CASE WHEN NOT EXISTS (SELECT 1 FROM differences) THEN 'pass' ELSE 'FAIL' END AS result;
 
 -- B2. Question 3: discharges per specialty match the clinical count of
 --     closed encounters.
@@ -148,28 +164,27 @@ SELECT 'D1 every check recorded' AS test,
 
 -- D2. Its figures agree with the diagnosis's own checks: bills with no
 --     encounter (check 2) and encounters with a missing patient (check 1).
+WITH watch AS (
+    SELECT max(problem_rows) FILTER (WHERE check_code = 'DQ06') AS orphan_bills,
+           max(problem_rows) FILTER (WHERE check_code = 'DQ04') AS missing_patients
+    FROM data_quality_result
+    WHERE refresh_id = (SELECT max(refresh_id) FROM refresh_log)
+),
+direct AS (
+    SELECT (SELECT count(*) FROM clinical.billing AS b
+             WHERE b.encounter_id IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM clinical.encounters AS e WHERE e.encounter_id = b.encounter_id))
+               AS orphan_bills,
+           (SELECT count(*) FROM clinical.encounters AS e
+             WHERE NOT EXISTS (SELECT 1 FROM clinical.patients AS p WHERE p.patient_id = e.patient_id))
+               AS missing_patients
+)
 SELECT 'D2 agrees with diagnosis' AS test,
-       (SELECT problem_rows FROM data_quality_result
-         WHERE check_code = 'DQ06' AND refresh_id = (SELECT max(refresh_id) FROM refresh_log))
-       || '/' ||
-       (SELECT problem_rows FROM data_quality_result
-         WHERE check_code = 'DQ04' AND refresh_id = (SELECT max(refresh_id) FROM refresh_log)) AS layer,
-       (SELECT count(*) FROM clinical.billing AS b
-         WHERE b.encounter_id IS NOT NULL
-           AND NOT EXISTS (SELECT 1 FROM clinical.encounters AS e WHERE e.encounter_id = b.encounter_id))
-       || '/' ||
-       (SELECT count(*) FROM clinical.encounters AS e
-         WHERE NOT EXISTS (SELECT 1 FROM clinical.patients AS p WHERE p.patient_id = e.patient_id)) AS clinical,
-       CASE WHEN (SELECT problem_rows FROM data_quality_result
-                   WHERE check_code = 'DQ06' AND refresh_id = (SELECT max(refresh_id) FROM refresh_log))
-               = (SELECT count(*) FROM clinical.billing AS b
-                   WHERE b.encounter_id IS NOT NULL
-                     AND NOT EXISTS (SELECT 1 FROM clinical.encounters AS e WHERE e.encounter_id = b.encounter_id))
-             AND (SELECT problem_rows FROM data_quality_result
-                   WHERE check_code = 'DQ04' AND refresh_id = (SELECT max(refresh_id) FROM refresh_log))
-               = (SELECT count(*) FROM clinical.encounters AS e
-                   WHERE NOT EXISTS (SELECT 1 FROM clinical.patients AS p WHERE p.patient_id = e.patient_id))
-            THEN 'pass' ELSE 'FAIL' END AS result;
+       watch.orphan_bills || ' bills, ' || watch.missing_patients || ' patients' AS layer,
+       direct.orphan_bills || ' bills, ' || direct.missing_patients || ' patients' AS clinical,
+       CASE WHEN (watch.orphan_bills, watch.missing_patients) = (direct.orphan_bills, direct.missing_patients)
+            THEN 'pass' ELSE 'FAIL' END AS result
+FROM watch, direct;
 
 \echo
 \echo Part R: a second refresh on unchanged data changes nothing
@@ -181,7 +196,7 @@ SELECT 'R1 same counts twice' AS test,
        prev.encounters || '/' || prev.bills || '/' || prev.encounter_diagnoses || '/' || prev.encounter_procedures AS clinical,
        CASE WHEN (last.encounters, last.bills, last.encounter_diagnoses, last.encounter_procedures, last.provider_rows)
                = (prev.encounters, prev.bills, prev.encounter_diagnoses, prev.encounter_procedures, prev.provider_rows)
-             AND last.provider_rows_added = 0
+             AND last.provider_rows_added = 0 AND last.provider_rows_closed = 0
             THEN 'pass' ELSE 'FAIL' END AS result
 FROM (SELECT * FROM refresh_log ORDER BY refresh_id DESC LIMIT 1) AS last,
      (SELECT * FROM refresh_log ORDER BY refresh_id DESC OFFSET 1 LIMIT 1) AS prev;

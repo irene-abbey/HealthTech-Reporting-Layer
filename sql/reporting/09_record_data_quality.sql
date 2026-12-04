@@ -13,9 +13,13 @@ FROM (
     -- DQ01: codes that match once case, spaces and the dot are ignored, but
     --   are written more than one way
     SELECT 'DQ01' AS check_code,
-           (SELECT count(*) FROM (SELECT upper(replace(replace(icd10_code, '.', ''), ' ', ''))
-                                  FROM (SELECT DISTINCT icd10_code FROM clinical.diagnoses) AS c
-                                  GROUP BY 1 HAVING count(*) > 1) AS x) AS problem_rows,
+           (SELECT count(*)
+            FROM (SELECT code_matched
+                  FROM (SELECT upper(replace(replace(icd10_code, '.', ''), ' ', '')) AS code_matched
+                        FROM (SELECT DISTINCT icd10_code FROM clinical.diagnoses) AS spellings) AS matched
+                  WHERE code_matched IS NOT NULL
+                  GROUP BY code_matched
+                  HAVING count(*) > 1) AS codes_written_twice) AS problem_rows,
            (SELECT count(*) FROM dim_diagnosis) AS total_rows
     UNION ALL
     SELECT 'DQ02',
@@ -44,7 +48,7 @@ FROM (
     UNION ALL
     SELECT 'DQ07',
            (SELECT count(*) FROM (SELECT encounter_id FROM clinical.diagnoses WHERE is_primary
-                                  GROUP BY encounter_id HAVING count(*) > 1) AS x),
+                                  GROUP BY encounter_id HAVING count(*) > 1) AS encounters_with_two_primaries),
            (SELECT count(*) FROM fact_encounter)
     UNION ALL
     SELECT 'DQ08',
@@ -56,14 +60,19 @@ FROM (
                             WHERE admission_date >= date '2025-07-01' AND department_id IS NULL),
            (SELECT count(*) FROM fact_encounter WHERE admission_date >= date '2025-07-01')
     UNION ALL
+    -- DQ10 counts every patient in a group that shares a name and date of
+    --   birth (both records of a pair), not only the extra ones: either
+    --   record could be the wrong one
     SELECT 'DQ10',
-           (SELECT coalesce(sum(n), 0) FROM (SELECT count(*) AS n FROM clinical.patients
-                                             GROUP BY lower(trim(first_name)), lower(trim(last_name)), date_of_birth
-                                             HAVING count(*) > 1) AS x),
+           (SELECT coalesce(sum(patients_in_group), 0)
+            FROM (SELECT count(*) AS patients_in_group FROM clinical.patients
+                  GROUP BY lower(trim(first_name)), lower(trim(last_name)), date_of_birth
+                  HAVING count(*) > 1) AS duplicate_groups),
            (SELECT count(*) FROM clinical.patients)
     UNION ALL
     SELECT 'DQ11',
            (SELECT count(*) FROM fact_encounter
-                            WHERE visit_type NOT IN ('outpatient', 'inpatient', 'emergency')),
+                            WHERE visit_type IS NULL
+                               OR visit_type NOT IN ('outpatient', 'inpatient', 'emergency')),
            (SELECT count(*) FROM fact_encounter)
 ) AS checks;

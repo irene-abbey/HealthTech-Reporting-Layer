@@ -166,3 +166,8 @@ CREATE TABLE IF NOT EXISTS refresh_log (
     provider_rows         integer NOT NULL,
     provider_rows_added      integer NOT NULL
 );
+
+-- Provider rows closed by the refresh (a department change closes one row and
+--   adds one), recorded apart from rows added. Added after the first version
+--   of refresh_log, hence ALTER: safe on new and existing databases.
+ALTER TABLE refresh_log ADD COLUMN IF NOT EXISTS provider_rows_closed integer NOT NULL DEFAULT 0;
