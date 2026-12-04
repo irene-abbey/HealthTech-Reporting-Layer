@@ -11,14 +11,7 @@
 
 $ErrorActionPreference = "Stop"
 
-function Invoke-InContainer($command) {
-    docker compose exec -T db sh -c "rm -rf /tmp/sql && cp -r /lab/sql /tmp/sql && $command"
-}
-
-function Restart-Database {
-    docker compose restart db | Out-Null
-    do { Start-Sleep -Seconds 2 } until ((docker inspect -f '{{.State.Health.Status}}' healthtech) -eq "healthy")
-}
+. "$PSScriptRoot\common.ps1"
 
 Write-Host "1/4 integrity checks on the sample"
 Invoke-InContainer "psql -U healthtech -d healthtech -f /tmp/sql/diagnosis/02_integrity_checks.sql > /lab/evidence/02_integrity_checks.txt 2>&1"
