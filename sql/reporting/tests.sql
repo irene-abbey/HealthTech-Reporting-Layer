@@ -136,6 +136,42 @@ WHERE f.provider_key <> 0
   AND f.admission_date >= (SELECT min(valid_from) FROM dim_provider AS w WHERE w.provider_id = v.provider_id);
 
 \echo
+\echo Part D: the data-quality watch
+
+-- D1. The latest refresh recorded a result for every check.
+SELECT 'D1 every check recorded' AS test,
+       (SELECT count(*) FROM data_quality_result WHERE refresh_id = (SELECT max(refresh_id) FROM refresh_log)) AS layer,
+       (SELECT count(*) FROM data_quality_check) AS clinical,
+       CASE WHEN (SELECT count(*) FROM data_quality_result WHERE refresh_id = (SELECT max(refresh_id) FROM refresh_log))
+               = (SELECT count(*) FROM data_quality_check)
+            THEN 'pass' ELSE 'FAIL' END AS result;
+
+-- D2. Its figures agree with the diagnosis's own checks: bills with no
+--     encounter (check 2) and encounters with a missing patient (check 1).
+SELECT 'D2 agrees with diagnosis' AS test,
+       (SELECT problem_rows FROM data_quality_result
+         WHERE check_code = 'DQ06' AND refresh_id = (SELECT max(refresh_id) FROM refresh_log))
+       || '/' ||
+       (SELECT problem_rows FROM data_quality_result
+         WHERE check_code = 'DQ04' AND refresh_id = (SELECT max(refresh_id) FROM refresh_log)) AS layer,
+       (SELECT count(*) FROM clinical.billing AS b
+         WHERE b.encounter_id IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM clinical.encounters AS e WHERE e.encounter_id = b.encounter_id))
+       || '/' ||
+       (SELECT count(*) FROM clinical.encounters AS e
+         WHERE NOT EXISTS (SELECT 1 FROM clinical.patients AS p WHERE p.patient_id = e.patient_id)) AS clinical,
+       CASE WHEN (SELECT problem_rows FROM data_quality_result
+                   WHERE check_code = 'DQ06' AND refresh_id = (SELECT max(refresh_id) FROM refresh_log))
+               = (SELECT count(*) FROM clinical.billing AS b
+                   WHERE b.encounter_id IS NOT NULL
+                     AND NOT EXISTS (SELECT 1 FROM clinical.encounters AS e WHERE e.encounter_id = b.encounter_id))
+             AND (SELECT problem_rows FROM data_quality_result
+                   WHERE check_code = 'DQ04' AND refresh_id = (SELECT max(refresh_id) FROM refresh_log))
+               = (SELECT count(*) FROM clinical.encounters AS e
+                   WHERE NOT EXISTS (SELECT 1 FROM clinical.patients AS p WHERE p.patient_id = e.patient_id))
+            THEN 'pass' ELSE 'FAIL' END AS result;
+
+\echo
 \echo Part R: a second refresh on unchanged data changes nothing
 
 \ir refresh.sql
@@ -149,3 +185,11 @@ SELECT 'R1 same counts twice' AS test,
             THEN 'pass' ELSE 'FAIL' END AS result
 FROM (SELECT * FROM refresh_log ORDER BY refresh_id DESC LIMIT 1) AS last,
      (SELECT * FROM refresh_log ORDER BY refresh_id DESC OFFSET 1 LIMIT 1) AS prev;
+
+-- R2. The data-quality watch reads the second refresh as unchanged.
+SELECT 'R2 watch sees no change' AS test,
+       count(*) FILTER (WHERE status NOT IN ('unchanged', 'clear')) AS layer,
+       0 AS clinical,
+       CASE WHEN count(*) FILTER (WHERE status NOT IN ('unchanged', 'clear')) = 0
+            THEN 'pass' ELSE 'FAIL' END AS result
+FROM data_quality_latest;

@@ -56,6 +56,7 @@ The speed is paid for once a night, when `sql/reporting/refresh.sql` rebuilds th
 - Refresh time grows roughly in step with the data: three times the encounters take about 3.3 times as long. At 20% growth a year, factor 12 is several years away.
 - The refresh is the only time the clinical tables are read: about five minutes a night at next year's size, at 02:00, against reports that today read the clinical database every time anyone asks.
 - Both runs gave the same row counts (`tests.sql`, test R1), so running the refresh twice is safe.
+- These runs were before the data-quality watch was added (`docs/improvement.md`). It adds about 27 seconds at factor 12 on a test machine, roughly 10% of the refresh.
 
 ## Tested and not kept
 

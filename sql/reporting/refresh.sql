@@ -36,6 +36,12 @@ SELECT (SELECT started_at FROM refresh_started),
        (SELECT count(*) FROM reporting.dim_provider),
        (SELECT count(*) FROM reporting.dim_provider) - (SELECT n FROM provider_rows_before);  -- the back-fill on the first run, then one per department change
 
+\ir 09_record_data_quality.sql
+
 COMMIT;
 
 SELECT * FROM reporting.refresh_log ORDER BY refresh_id DESC LIMIT 1;
+
+-- Tonight's data quality against the night before (docs/improvement.md)
+SELECT check_code, description, problem_rows, problem_pct, previous_problem_rows, status
+FROM reporting.data_quality_latest;

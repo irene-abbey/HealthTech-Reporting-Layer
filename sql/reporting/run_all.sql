@@ -6,9 +6,11 @@
 
 \set ON_ERROR_STOP on
 
-\echo 1/3 tables
+\echo 1/4 tables
 \ir 01_schema.sql
-\echo 2/3 summaries
+\echo 2/4 summaries
 \ir 05_summaries.sql
-\echo 3/3 refresh
+\echo 3/4 data-quality watch
+\ir 08_data_quality.sql
+\echo 4/4 refresh
 \ir refresh.sql
